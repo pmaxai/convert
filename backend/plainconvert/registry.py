@@ -227,23 +227,6 @@ CONVERTERS: tuple[Converter, ...] = (
         combine=True,
     ),
     Converter(
-        "audio", "audio", "Convert audio", "Convert audio files, or take the sound out of a video.",
-        AUDIO_IN + VIDEO_IN, ("mp3", "m4a", "aac", "ogg", "opus", "flac", "wav"),
-        "media:audio",
-        (
-            Option("bitrate", "Bitrate", "select", "192", outputs=_f("mp3", "m4a", "aac", "ogg", "opus"),
-                   choices=tuple((b, f"{b} kbit/s") for b in ("64", "96", "128", "160", "192", "256", "320"))),
-            Option("sample_rate", "Sample rate", "select", "keep", choices=(
-                ("keep", "Keep"), ("48000", "48 kHz"), ("44100", "44.1 kHz"), ("24000", "24 kHz"), ("16000", "16 kHz")),
-                help="Opus always uses 48, 24 or 16 kHz."),
-            Option("channels", "Channels", "select", "keep", choices=(
-                ("keep", "Keep"), ("1", "Mono"), ("2", "Stereo"))),
-            *TRIM,
-            Option("normalize", "Even out the loudness", "bool", False),
-            Option("strip", "Remove tags such as title and artist", "bool", False),
-        ),
-    ),
-    Converter(
         "video", "video", "Convert video", "Change format, resolution or file size, or make a GIF.",
         VIDEO_IN + ("gif",), ("mp4", "webm", "mkv", "mov", "gif"), "media:video",
         (
@@ -268,6 +251,23 @@ CONVERTERS: tuple[Converter, ...] = (
             Option("mute", "Remove sound", "bool", False, outputs=VIDEO_FILES),
         ),
         heavy=True,
+    ),
+    Converter(
+        "audio", "audio", "Convert audio", "Convert audio files, or take the sound out of a video.",
+        AUDIO_IN + VIDEO_IN, ("mp3", "m4a", "aac", "ogg", "opus", "flac", "wav"),
+        "media:audio",
+        (
+            Option("bitrate", "Bitrate", "select", "192", outputs=_f("mp3", "m4a", "aac", "ogg", "opus"),
+                   choices=tuple((b, f"{b} kbit/s") for b in ("64", "96", "128", "160", "192", "256", "320"))),
+            Option("sample_rate", "Sample rate", "select", "keep", choices=(
+                ("keep", "Keep"), ("48000", "48 kHz"), ("44100", "44.1 kHz"), ("24000", "24 kHz"), ("16000", "16 kHz")),
+                help="Opus always uses 48, 24 or 16 kHz."),
+            Option("channels", "Channels", "select", "keep", choices=(
+                ("keep", "Keep"), ("1", "Mono"), ("2", "Stereo"))),
+            *TRIM,
+            Option("normalize", "Even out the loudness", "bool", False),
+            Option("strip", "Remove tags such as title and artist", "bool", False),
+        ),
     ),
     Converter(
         "document", "document", "Convert document", "Convert text documents and e-books.",

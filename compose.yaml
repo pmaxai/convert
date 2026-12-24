@@ -1,0 +1,98 @@
+name: plainconvert
+
+x-hardened: &hardened
+  restart: unless-stopped
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: 5m, max-file: "3" }
+
+x-settings: &settings
+  REDIS_URL: redis://redis:6379/0
+  DATA_DIR: /data
+  MAX_FILE_MB: ${MAX_FILE_MB:-200}
+  MAX_JOB_MB: ${MAX_JOB_MB:-500}
+  MAX_FILES: ${MAX_FILES:-20}
+  MAX_OUTPUT_MB: ${MAX_OUTPUT_MB:-1000}
+  MAX_STORAGE_MB: ${MAX_STORAGE_MB:-8000}
+  MAX_MEGAPIXELS: ${MAX_MEGAPIXELS:-80}
+  MAX_PDF_PAGES: ${MAX_PDF_PAGES:-500}
+  MAX_VIDEO_HEIGHT: ${MAX_VIDEO_HEIGHT:-1080}
+  WORKER_SLOTS: ${WORKER_SLOTS:-2}
+  HEAVY_SLOTS: ${HEAVY_SLOTS:-1}
+  JOB_TIMEOUT_SECONDS: ${JOB_TIMEOUT_SECONDS:-600}
+  RESULT_TTL_SECONDS: ${RESULT_TTL_SECONDS:-600}
+  UPLOAD_TIMEOUT_SECONDS: ${UPLOAD_TIMEOUT_SECONDS:-1800}
+  MAX_QUEUED_JOBS: ${MAX_QUEUED_JOBS:-50}
+  IP_JOBS_PER_HOUR: ${IP_JOBS_PER_HOUR:-60}
+  IP_ACTIVE_JOBS: ${IP_ACTIVE_JOBS:-3}
+  KEY_JOBS_PER_HOUR: ${KEY_JOBS_PER_HOUR:-600}
+  KEY_ACTIVE_JOBS: ${KEY_ACTIVE_JOBS:-10}
+
+services:
+  web:
+    <<: *hardened
+    build: { context: ., dockerfile: backend/Dockerfile, target: web }
+    image: plainconvert-web
+    environment:
+      <<: *settings
+      API_KEYS: ${API_KEYS:-}
+      FORWARDED_ALLOW_IPS: ${TRUSTED_PROXIES:-127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
+    ports: ["${BIND:-127.0.0.1:8080}:8000"]
+    networks: [public, internal]
+    volumes: ["data:/data"]
+    tmpfs: [/tmp:size=16m]
+    mem_limit: ${WEB_MEMORY:-384m}
+    depends_on:
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/livez', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 15s
+
+  # Handles untrusted files, so it has no connection to the internet or the host's network.
+  worker:
+    <<: *hardened
+    build: { context: ., dockerfile: backend/Dockerfile, target: worker }
+    image: plainconvert-worker
+    environment:
+      <<: *settings
+    networks: [internal]
+    volumes: ["data:/data"]
+    tmpfs: [/tmp:size=64m]
+    mem_limit: ${WORKER_MEMORY:-2500m}
+    pids_limit: 400
+    stop_grace_period: 15s
+    depends_on:
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, redis; assert redis.Redis.from_url(os.environ['REDIS_URL']).exists('worker:alive')"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+
+  # Never writes to disk: a restart forgets everything.
+  redis:
+    <<: *hardened
+    image: redis:8-alpine
+    user: "999:1000"
+    command: [redis-server, --save, "", --appendonly, "no", --maxmemory, 64mb, --maxmemory-policy, noeviction]
+    networks: [internal]
+    tmpfs: [/data:size=1m]
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+
+networks:
+  public:
+  internal:
+    internal: true
+
+volumes:
+  data:

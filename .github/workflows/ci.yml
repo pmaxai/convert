@@ -1,0 +1,29 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Lint
+        run: pipx run ruff==0.17.8 check backend && pipx run ruff==0.17.8 format --check backend
+      - name: Build
+        run: docker compose build
+      - name: Test suite in the worker image
+        run: |
+          docker build -q -f backend/Dockerfile --target test -t plainconvert-test .
+          docker run --rm --init plainconvert-test
+      - name: Start everything
+        run: docker compose up -d --wait --wait-timeout 90
+      - name: Smoke test
+        run: scripts/smoke-test.sh
+      - name: Memory use and logs
+        if: always()
+        run: docker stats --no-stream; docker compose logs --tail 60

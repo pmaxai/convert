@@ -24,7 +24,7 @@ from starlette.requests import ClientDisconnect
 
 from . import __version__
 from .config import MB, settings
-from .registry import BY_ID, CONVERTERS, OptionError, extension
+from .registry import ALIASES, BY_ID, CONVERTERS, OptionError, extension
 from .store import Refused, Store
 from .uploads import UploadError, receive
 
@@ -281,6 +281,7 @@ def job_routes(who: Callable[..., Client]) -> APIRouter:
     def converters(_: Client = Depends(who)) -> dict:
         return {
             "converters": [c.public() for c in CONVERTERS],
+            "aliases": ALIASES,
             "limits": {
                 "file_mb": settings.max_file_mb, "job_mb": settings.max_job_mb, "files": settings.max_files,
                 "result_minutes": round(settings.result_ttl / 60, 1),

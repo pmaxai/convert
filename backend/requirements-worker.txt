@@ -1,0 +1,6 @@
+img2pdf
+pikepdf
+pillow
+pillow-heif
+redis
+weasyprint
