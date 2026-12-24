@@ -43,9 +43,7 @@ class Option:
     show_if: tuple[str, tuple[Any, ...]] | None = None  # (other key, values that reveal this one)
 
     def applies(self, inputs: set[str], output: str) -> bool:
-        return (self.outputs is None or output in self.outputs) and (
-            self.inputs is None or bool(self.inputs & inputs)
-        )
+        return (self.outputs is None or output in self.outputs) and (self.inputs is None or bool(self.inputs & inputs))
 
     def parse(self, value: Any) -> Any:
         if value is None or value == "":
@@ -153,10 +151,7 @@ class Converter:
             raise OptionError(f"Unknown option {sorted(unknown)[0][:40]!r}")
         # Options that do not apply to this combination fall back to their default, so that one set
         # of options can be sent for several output formats.
-        return {
-            o.key: o.parse(raw.get(o.key)) if o.applies(set(exts), output) else o.default
-            for o in self.options
-        }
+        return {o.key: o.parse(raw.get(o.key)) if o.applies(set(exts), output) else o.default for o in self.options}
 
     def public(self) -> dict:
         return {
