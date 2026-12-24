@@ -42,7 +42,7 @@ class Settings:
     max_files: int = field(default_factory=lambda: _int("MAX_FILES", 20))
     max_output_mb: int = field(default_factory=lambda: _int("MAX_OUTPUT_MB", 1000))
     max_storage_mb: int = field(default_factory=lambda: _int("MAX_STORAGE_MB", 8000))
-    max_megapixels: int = field(default_factory=lambda: _int("MAX_MEGAPIXELS", 80))
+    max_megapixels: int = field(default_factory=lambda: _int("MAX_MEGAPIXELS", 50))
     max_pdf_pages: int = field(default_factory=lambda: _int("MAX_PDF_PAGES", 500))
     max_video_height: int = field(default_factory=lambda: _int("MAX_VIDEO_HEIGHT", 1080, 144))
 

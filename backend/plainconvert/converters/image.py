@@ -161,7 +161,7 @@ def convert(ctx: Context) -> None:
         elif fmt == "webp":
             kw |= {"quality": quality, "method": 2 if fast or len(images) > 1 else 4}
         elif fmt == "avif":
-            kw |= {"quality": quality, "speed": 8 if fast else 6, "max_threads": 2}
+            kw |= {"quality": quality, "speed": 8 if fast else 6, "max_threads": 1}
         elif fmt == "tiff":
             kw["compression"] = "tiff_lzw"
         buf = io.BytesIO()
@@ -203,31 +203,36 @@ def _fit_size(ctx: Context, frames, encode, fmt: str, limit: int) -> bytes:
         if len(data) <= limit:
             return data
 
-    def attempt(images):
+    def attempt(images) -> tuple[bytes | None, int]:
+        """The best result that fits, if any, and the smallest size that was seen."""
         if fmt == "png":  # lossless, so only fewer colours help
             for colors in (256, 128, 64, 32):
                 method = Image.Quantize.FASTOCTREE if images[0].mode == "RGBA" else Image.Quantize.MEDIANCUT
                 data = encode([images[0].quantize(colors, method=method)], 0)
                 if len(data) <= limit:
-                    return data
-            return None
-        low, high, best = 30, 95, None
-        while low <= high:
-            q = (low + high) // 2
+                    return data, len(data)
+            return None, len(data)
+        # Try the worst acceptable quality first: if that is too large, there is no point in searching.
+        low, high, best = 30, 95, encode(images, 30, fast=True)
+        if len(best) > limit:
+            return None, len(best)
+        while low < high:
+            q = (low + high + 1) // 2
             data = encode(images, q, fast=True)
             if len(data) <= limit:
-                best, low = data, q + 1
+                best, low = data, q
             else:
                 high = q - 1
-        return best
+        return best, len(best)
 
-    scale = 1.0
+    scale, images = 1.0, frames
     for step in range(14):
-        if step:
-            scale *= 0.8
-        size = (max(1, round(frames[0].width * scale)), max(1, round(frames[0].height * scale)))
-        images = frames if not step else [f.resize(size, Image.Resampling.LANCZOS) for f in frames]
-        if data := attempt(images):
+        data, smallest = attempt(images)
+        if data:
             return data
         ctx.progress(0.4 + step * 0.04)
+        # The size grows roughly with the area. Stay a little above the estimate, to not shrink too much.
+        scale *= max(0.3, min(0.85, (limit / smallest) ** 0.5 * 1.1))
+        size = (max(1, round(frames[0].width * scale)), max(1, round(frames[0].height * scale)))
+        images = [f.resize(size, Image.Resampling.LANCZOS) for f in frames]
     raise ConvertError("This maximum size is too small for the picture.")

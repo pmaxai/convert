@@ -3,7 +3,8 @@
 Choices made while building, where the specification left room or practice disagreed with it.
 
 - **Pillow instead of libvips for images.** libvips uses less memory, but its ready-made Python package cannot
-  read HEIC from iPhones. Images are limited to 80 megapixels instead.
+  read HEIC from iPhones. Images are limited to 50 megapixels instead, which still
+  covers the 48 megapixels of current phones.
 - **No Ghostscript or OCRmyPDF.** Compression and OCR are written directly on pikepdf and Tesseract. That keeps
   AGPL code out of a public service and only touches what has to change: compressing re-encodes photos, OCR
   adds an invisible text layer and leaves the scan alone. The price is that PDFs whose size does not come from

@@ -94,7 +94,7 @@ that are being converted at that moment.
 ## Settings
 
 All settings are described in [.env.example](.env.example). On a larger server, raise `WORKER_SLOTS`,
-`HEAVY_SLOTS` and `WORKER_MEMORY` together. Allow about 1.2 GB for each heavy slot.
+`HEAVY_SLOTS` and `WORKER_MEMORY` together. Allow about 1.2 GB for each slot. If memory runs out, only the affected conversion fails.
 
 `/healthz` answers 200 when the web server and worker are both running.
 

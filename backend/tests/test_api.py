@@ -295,3 +295,19 @@ def test_reference(service):
         and "default-src 'none'" in r.headers["content-security-policy"]
     )
     assert service.get("/api/nothing").status_code == 404
+
+
+def test_aborted_upload_leaves_nothing(service):
+    before = set(settings.jobs_dir.iterdir())
+    head = (
+        "POST /api/v1/jobs HTTP/1.1\r\nHost: x\r\nX-API-Key: " + "a" * 32 + "\r\nContent-Length: 1000000\r\n"
+        "Content-Type: multipart/form-data; boundary=x\r\n\r\n"
+        '--x\r\nContent-Disposition: form-data; name="files"; filename="a.png"\r\n\r\n'
+    )
+    with socket.create_connection((service.base_url.host, service.base_url.port)) as s:
+        s.sendall(head.encode() + bytes(50_000))
+        time.sleep(0.5)
+        assert len(set(settings.jobs_dir.iterdir()) - before) == 1
+    time.sleep(1)
+    assert set(settings.jobs_dir.iterdir()) <= before
+    assert not Store().redis.zcard("active:key:alice")
