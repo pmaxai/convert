@@ -15,15 +15,27 @@ Up to 20 files can be converted together and come back as one ZIP.
 
 ## Run it
 
-You need Docker with Compose, about 4 GB of disk space for the images, and 2 cores and 4 GB of memory.
+You need Docker with `docker-compose` 1.27 or newer (v1), about 4 GB of disk space for the images, and 2 cores and 4 GB of memory.
 
 ```sh
 git clone https://github.com/pmaxai/convert.git && cd convert
 cp .env.example .env     # optional: API keys and limits
-docker compose up -d --build
+docker-compose up -d --build
 ```
 
-The service now listens on `127.0.0.1:8080`. To update, run `git pull` and the last command again.
+The service now listens on `127.0.0.1:8080`. To update:
+
+```sh
+git pull
+docker-compose build --pull --no-cache
+docker-compose down && docker-compose up -d
+```
+
+`down` comes first because v1 can fail with `KeyError: 'ContainerConfig'` when it replaces running containers.
+Nothing is lost, since no data is kept.
+
+If you see `client version 1.35 is too old`, your Docker is newer than v1 expects. Add this line to `.env`:
+`COMPOSE_API_VERSION=auto`.
 
 ### Behind your reverse proxy
 
@@ -85,7 +97,7 @@ archives are checked for absurd sizes before they are unpacked.
 The programs that read files do have security holes from time to time. Rebuild with fresh packages regularly:
 
 ```sh
-docker compose build --pull --no-cache && docker compose up -d
+docker-compose build --pull --no-cache && docker-compose down && docker-compose up -d
 ```
 
 Jobs are separate processes but share one container. A file that takes over the worker could read other files

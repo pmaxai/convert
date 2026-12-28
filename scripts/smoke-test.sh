@@ -47,9 +47,9 @@ convert ocr txt a.png a.txt
 grep -q Hello "$dir/a.txt"
 
 sleep 2
-if [ -n "$(docker compose exec -T worker ls /data/jobs)" ]; then echo "FAILED: files were left behind"; exit 1; fi
+if [ -n "$(docker-compose exec -T worker ls /data/jobs)" ]; then echo "FAILED: files were left behind"; exit 1; fi
 echo "ok nothing left on disk"
-if docker compose exec -T worker python -c "import socket; socket.create_connection(('1.1.1.1', 443), 4)" 2>/dev/null; then
+if docker-compose exec -T worker python -c "import socket; socket.create_connection(('1.1.1.1', 443), 4)" 2>/dev/null; then
   echo "FAILED: the worker can reach the internet"; exit 1
 fi
 echo "ok the worker is offline"

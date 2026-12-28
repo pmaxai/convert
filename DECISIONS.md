@@ -25,3 +25,5 @@ Choices made while building, where the specification left room or practice disag
   everything, not that the browser saved it.
 - **Closing the page cancels a conversion** that is waiting or running, to free the queue.
 - **Redis has no password.** It is only reachable from the web and worker containers.
+- **The Compose file is written for docker-compose v1** in format 2.4, at the operator's request. CI runs it with
+  1.29.2, the last v1 release.

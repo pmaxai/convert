@@ -1,4 +1,5 @@
-name: plainconvert
+# For docker-compose v1. Version 2.4 is its newest format with memory limits and health conditions.
+version: "2.4"
 
 x-hardened: &hardened
   restart: unless-stopped
@@ -91,6 +92,7 @@ services:
 
 networks:
   public:
+    name: plainconvert_public
   internal:
     internal: true
 

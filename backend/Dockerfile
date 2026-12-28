@@ -1,4 +1,4 @@
-# Built from the repository root; see compose.yaml.
+# Built from the repository root; see docker-compose.yml.
 FROM node:22-alpine AS interface
 WORKDIR /src
 COPY frontend/package.json frontend/package-lock.json ./

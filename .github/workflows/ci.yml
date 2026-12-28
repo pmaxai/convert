@@ -14,16 +14,25 @@ jobs:
       - uses: actions/checkout@v5
       - name: Lint
         run: pipx run ruff==0.17.8 check backend && pipx run ruff==0.17.8 format --check backend
+      - name: Install docker-compose v1
+        run: |
+          sudo curl -fsSL -o /usr/local/bin/docker-compose \
+            https://github.com/docker/compose/releases/download/1.29.2/docker-compose-Linux-x86_64
+          sudo chmod +x /usr/local/bin/docker-compose
+          hash -r && docker-compose version && docker version --format 'Docker {{.Server.Version}}'
+          echo 'COMPOSE_API_VERSION=auto' > .env
       - name: Build
-        run: docker compose build
+        run: docker-compose build
       - name: Test suite in the worker image
         run: |
           docker build -q -f backend/Dockerfile --target test -t plainconvert-test .
           docker run --rm --init plainconvert-test
       - name: Start everything
-        run: docker compose up -d --wait --wait-timeout 90
+        run: docker-compose up -d
       - name: Smoke test
         run: scripts/smoke-test.sh
+      - name: Restart as in the update instructions
+        run: docker-compose down && docker-compose up -d && scripts/smoke-test.sh
       - name: Memory use and logs
         if: always()
-        run: docker stats --no-stream; docker compose logs --tail 60
+        run: docker stats --no-stream; docker-compose ps; docker-compose logs --tail 60
