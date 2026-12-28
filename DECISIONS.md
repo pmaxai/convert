@@ -25,4 +25,3 @@ Choices made while building, where the specification left room or practice disag
   everything, not that the browser saved it.
 - **Closing the page cancels a conversion** that is waiting or running, to free the queue.
 - **Redis has no password.** It is only reachable from the web and worker containers.
-- **Work was done on the branch `initial-implementation`**, so that `main` only changes when you merge.
